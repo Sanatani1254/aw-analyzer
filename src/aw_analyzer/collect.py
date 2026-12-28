@@ -151,6 +151,8 @@ def remove_afk_time(
         return pd.DataFrame(columns=EVENT_COLUMNS)
 
     result = pd.DataFrame(rows, columns=EVENT_COLUMNS)
+    # Keep timestamp and end_timestamp at matching precision under pandas 3.x.
+    result["end_timestamp"] = result["end_timestamp"].astype(result["timestamp"].dtype)
     return result.sort_values("timestamp").reset_index(drop=True)
 
 
@@ -279,24 +281,37 @@ def fetch_live_events(
     end_dt = end.astimezone(tz) if end is not None else datetime.now(tz)
     start_dt = start.astimezone(tz) if start is not None else end_dt - timedelta(days=lookback_days)
 
-    client = ActivityWatchClient(
-        client_name="aw-analyzer",
-        host=host,
-        port=port,
-        testing=testing,
-    )
-
     try:
-        buckets = client.get_buckets()
-    except Exception as exc:
+        client = ActivityWatchClient(
+            client_name="aw-analyzer",
+            host=host,
+            port=port,
+            testing=testing,
+        )
+    except SystemExit as exc:
         raise ConnectionError(
-            f"Could not connect to local ActivityWatch server at http://{host}:{port}. "
-            "Ensure ActivityWatch and awatcher are running, or use synthetic demo data."
+            "Another aw-analyzer client process is currently holding the ActivityWatch lock. "
+            "Close the other instance and retry."
         ) from exc
 
-    window_bucket, afk_bucket = discover_buckets(buckets)
-    window_events = client.get_events(window_bucket, start=start_dt, end=end_dt)
-    afk_events = client.get_events(afk_bucket, start=start_dt, end=end_dt)
+    try:
+        try:
+            buckets = client.get_buckets()
+        except Exception as exc:
+            raise ConnectionError(
+                f"Could not connect to local ActivityWatch server at http://{host}:{port}. "
+                "Ensure ActivityWatch and awatcher are running, or use synthetic demo data."
+            ) from exc
+
+        window_bucket, afk_bucket = discover_buckets(buckets)
+        window_events = client.get_events(window_bucket, start=start_dt, end=end_dt)
+        afk_events = client.get_events(afk_bucket, start=start_dt, end=end_dt)
+    finally:
+        # aw-client's disconnect() does not close SingleInstance's lockfile handle.
+        instance = getattr(client, "instance", None)
+        lock_fp = getattr(instance, "fp", None)
+        if lock_fp is not None and not lock_fp.closed:
+            lock_fp.close()
 
     return remove_afk_time(
         _events_to_window_df(window_events),

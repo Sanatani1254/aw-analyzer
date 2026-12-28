@@ -138,10 +138,13 @@ def _render_overview_tab(data: dict) -> None:
         if triggers_df is None or triggers_df.empty:
             st.info("No distraction trigger data in this range.")
         else:
+            min_uses = int(
+                data.get("settings", {}).get("models", {}).get("min_trigger_app_uses", 5)
+            )
             ranked = triggers_df[triggers_df["is_ranked"]].copy()
             unranked = triggers_df[~triggers_df["is_ranked"]].copy()
             if ranked.empty:
-                st.info("No apps have at least 5 uses yet for trigger-rate ranking.")
+                st.info(f"No apps have at least {min_uses} uses yet for trigger-rate ranking.")
             else:
                 ranked["trigger_rate_pct"] = ranked["trigger_rate"] * 100.0
                 top_ranked = ranked.head(8)
@@ -173,7 +176,7 @@ def _render_overview_tab(data: dict) -> None:
                 )
             if not unranked.empty:
                 skipped = ", ".join(f"{r.app} ({r.app_uses} uses)" for r in unranked.itertuples(index=False))
-                st.caption(f"Unranked (< 5 uses): {skipped}")
+                st.caption(f"Unranked (< {min_uses} uses): {skipped}")
 
 
 def _render_sessions_tab(data: dict) -> None:
@@ -375,6 +378,7 @@ def main() -> None:
             value=(min_date, max_date),
             min_value=min_date,
             max_value=max_date,
+            key=f"workday_range_{source_choice}",
         )
 
     if isinstance(selected_range, tuple) and len(selected_range) == 2:
