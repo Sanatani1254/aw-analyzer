@@ -1,12 +1,17 @@
 # -*- mode: python ; coding: utf-8 -*-
 """PyInstaller onedir spec for the ActivityWatch Focus Analyzer desktop app (Linux & Windows)."""
 
+import os
+from pathlib import Path
 import sys
 from PyInstaller.utils.hooks import (
+    collect_binaries,
     collect_data_files,
     collect_submodules,
     copy_metadata,
 )
+
+binaries = []
 
 datas = [
     ("config/settings.yaml", "config"),
@@ -61,11 +66,21 @@ elif sys.platform == "win32":
         "webview.platforms.edgechromium",
         "webview.platforms.winforms",
     ]
+    # Bundle scikit-learn binaries and MSVC OpenMP/C++ runtime DLLs so the
+    # Windows app runs even when Visual C++ Redistributable is not installed.
+    binaries += collect_binaries("sklearn")
+    system32 = Path(os.environ.get("SystemRoot", r"C:\Windows")) / "System32"
+    for dll_name in ("vcomp140.dll", "vcruntime140.dll", "vcruntime140_1.dll", "msvcp140.dll"):
+        dll_path = system32 / dll_name
+        if dll_path.is_file():
+            binaries.append((str(dll_path), "."))
+            if dll_name == "vcomp140.dll":
+                binaries.append((str(dll_path), r"sklearn\.libs"))
 
 a = Analysis(
     ["desktop.py"],
     pathex=["src"],
-    binaries=[],
+    binaries=binaries,
     datas=datas,
     hiddenimports=hiddenimports,
     hookspath=[],

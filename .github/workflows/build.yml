@@ -69,6 +69,17 @@ jobs:
       - name: Build onedir bundle with PyInstaller
         run: pyinstaller --noconfirm aw-analyzer.spec
 
+      - name: Verify vcomp140.dll bundled (Windows)
+        if: runner.os == 'Windows'
+        shell: pwsh
+        run: |
+          $rootDll = "dist/aw-analyzer/_internal/vcomp140.dll"
+          $sklearnDll = "dist/aw-analyzer/_internal/sklearn/.libs/vcomp140.dll"
+          if (-not (Test-Path $rootDll) -and -not (Test-Path $sklearnDll)) {
+            throw "vcomp140.dll missing from packaged Windows build!"
+          }
+          Write-Host "vcomp140.dll bundled OK"
+
       - name: Upload packaged app artifact
         uses: actions/upload-artifact@v4
         with:
