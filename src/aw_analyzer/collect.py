@@ -14,16 +14,19 @@ from typing import Any
 import pandas as pd
 import yaml
 
+from aw_analyzer.paths import ensure_user_files, get_bundled_config_dir
+
 WINDOW_COLUMNS = ["timestamp", "duration_sec", "app", "title"]
 AFK_COLUMNS = ["timestamp", "duration_sec", "status"]
 EVENT_COLUMNS = ["timestamp", "end_timestamp", "duration_sec", "app", "title", "date"]
 
-DEFAULT_SETTINGS_PATH = Path(__file__).resolve().parents[2] / "config" / "settings.yaml"
+DEFAULT_SETTINGS_PATH = get_bundled_config_dir() / "settings.yaml"
 
 
-def load_settings(path: Path | str = DEFAULT_SETTINGS_PATH) -> dict[str, Any]:
-    """Load YAML project settings from disk."""
-    with open(path, "r", encoding="utf-8") as fh:
+def load_settings(path: Path | str | None = None) -> dict[str, Any]:
+    """Load YAML project settings from the user app data folder or an explicit path."""
+    target = Path(path) if path is not None else ensure_user_files()["settings"]
+    with open(target, "r", encoding="utf-8") as fh:
         return yaml.safe_load(fh) or {}
 
 

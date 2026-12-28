@@ -22,10 +22,12 @@ sessions:
   gap_seconds: 300
 
 categorize:
-  # Optional local CSV (columns: app, title, category) kept in gitignored data/.
+  # Optional local CSV (columns: app, title, category) stored in the user's app
+  # data folder (e.g., ~/.local/share/aw-analyzer/labels.csv on Linux or
+  # %LOCALAPPDATA%\aw-analyzer\labels.csv on Windows).
   # Duplicate normalized titles are removed before the train/test split so the
   # same title never appears in both sets.
-  labels_csv: "data/labels.csv"
+  labels_csv: "labels.csv"
   test_size: 0.25
   random_state: 42
   # Minimum highest class probability required for TF-IDF + LogReg to assign a

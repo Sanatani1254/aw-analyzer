@@ -66,14 +66,28 @@ streamlit run src/aw_analyzer/dashboard.py
 - Switch the sidebar radio to **`Live ActivityWatch`** only when you want to inspect your own local data.
 - Tabs: **Overview** (KPIs, daily stacked categories, top apps, ranked distraction triggers), **Focus & Sessions** (`k=3` cluster cards, scatter plot, box plot), and **Unusual Days** (`IsolationForest` flags, MAD reasons, comparison against median day).
 
-### Optional Local Title Classifier (`data/labels.csv`)
+### Optional Local Title Classifier (`labels.csv`)
 
-In **Live** mode only, if you create `data/labels.csv` (gitignored) with columns `title,category`:
-- Keyword rules in `config/categories.yaml` always run first.
+User config files (`settings.yaml`, `categories.yaml`) and `labels.csv` live in your platform's user app data folder:
+- **Linux**: `~/.local/share/aw-analyzer/`
+- **Windows**: `%LOCALAPPDATA%\aw-analyzer\`
+
+If a legacy `data/labels.csv` exists in the repo folder, it is copied once to the user app data folder without opening or printing its contents.
+
+In **Live** mode only, if `labels.csv` exists with columns `title,category`:
+- Keyword rules in `categories.yaml` always run first.
 - Unmatched non-empty titles fall back to a local `TF-IDF` + `LogisticRegression` model trained in memory.
 - Normalized duplicate titles are removed **before** the train/test split so the same title never appears in both sets.
-- Predictions whose highest class probability is below `categorize.ml_confidence_threshold` (`0.55` in `config/settings.yaml`) stay `Uncategorized` instead of forcing a guess.
-- Held-out accuracy is shown in the sidebar when live mode loads `data/labels.csv`.
+- Predictions whose highest class probability is below `categorize.ml_confidence_threshold` (`settings.yaml`) stay `Uncategorized` instead of forcing a guess.
+- Held-out accuracy is shown in the sidebar when live mode loads `labels.csv`.
+
+#### Resetting User Config After Default Rules Change
+
+Because `settings.yaml` and `categories.yaml` are copied into your app data folder **only if missing** (so your edits are never overwritten), delete the file you want to reset and relaunch the app:
+- **Linux**: `rm ~/.local/share/aw-analyzer/categories.yaml` (or `settings.yaml`)
+- **Windows (PowerShell)**: `Remove-Item "$env:LOCALAPPDATA\aw-analyzer\categories.yaml"`
+
+On the next run, the updated bundled defaults will be copied back automatically (your `labels.csv` is untouched).
 
 ## Privacy Notes
 

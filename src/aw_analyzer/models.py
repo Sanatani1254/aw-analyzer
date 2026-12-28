@@ -15,8 +15,9 @@ from sklearn.ensemble import IsolationForest
 from sklearn.preprocessing import StandardScaler
 
 from aw_analyzer.collect import load_settings
+from aw_analyzer.paths import get_bundled_config_dir
 
-DEFAULT_SETTINGS_PATH = Path(__file__).resolve().parents[2] / "config" / "settings.yaml"
+DEFAULT_SETTINGS_PATH = get_bundled_config_dir() / "settings.yaml"
 
 SESSION_CLUSTER_FEATURES = [
     "duration_min",
@@ -393,7 +394,7 @@ def run_models(
     daily_df: pd.DataFrame,
     *,
     settings: dict[str, Any] | None = None,
-    settings_path: Path | str = DEFAULT_SETTINGS_PATH,
+    settings_path: Path | str | None = None,
 ) -> dict[str, Any]:
     """Run all M4 models using thresholds from config/settings.yaml."""
     cfg = settings if settings is not None else load_settings(settings_path)

@@ -31,6 +31,7 @@ from aw_analyzer.collect import (
 )
 from aw_analyzer.features import build_features
 from aw_analyzer.models import run_models
+from aw_analyzer.paths import ensure_user_files, get_user_data_dir
 
 
 def run_pipeline(
@@ -39,8 +40,8 @@ def run_pipeline(
     start: datetime | None = None,
     end: datetime | None = None,
     days: int | None = None,
-    settings_path: Path | str = DEFAULT_SETTINGS_PATH,
-    rules_path: Path | str = DEFAULT_CATEGORIES_PATH,
+    settings_path: Path | str | None = None,
+    rules_path: Path | str | None = None,
 ) -> dict[str, Any]:
     """Execute the full local pipeline in memory and return display-safe DataFrames.
 
@@ -50,13 +51,17 @@ def run_pipeline(
         `"demo"` (default) generates synthetic events without touching ActivityWatch
         or any local `labels.csv`. `"live"` fetches from the local ActivityWatch
         server (KDE Plasma / `awatcher`) and optionally trains the local ML fallback
-        if `categorize.labels_csv` exists.
+        if `labels.csv` exists in the user app data folder.
     """
     if source not in {"demo", "live"}:
         raise ValueError(f"Unsupported source '{source}'. Expected 'demo' or 'live'.")
 
-    cfg = load_settings(settings_path)
-    rules_cfg = load_category_rules(rules_path)
+    user_files = ensure_user_files()
+    effective_settings_path = Path(settings_path) if settings_path is not None else user_files["settings"]
+    effective_rules_path = Path(rules_path) if rules_path is not None else user_files["categories"]
+
+    cfg = load_settings(effective_settings_path)
+    rules_cfg = load_category_rules(effective_rules_path)
     lookback_days = int(days if days is not None else cfg.get("activitywatch", {}).get("lookback_days", 14))
     day_boundary_hour = int(cfg.get("time", {}).get("day_boundary_hour", 4))
     min_dur = float(cfg.get("activitywatch", {}).get("min_event_duration_sec", 1.0))
@@ -76,7 +81,7 @@ def run_pipeline(
         if labels_rel:
             labels_path = Path(labels_rel)
             if not labels_path.is_absolute():
-                labels_path = Path(settings_path).resolve().parents[1] / labels_path
+                labels_path = get_user_data_dir() / labels_path
             labels_df = load_labels_csv(labels_path)
             if not labels_df.empty:
                 ml_result = train_title_classifier(
@@ -89,7 +94,7 @@ def run_pipeline(
         raw_events,
         rules_config=rules_cfg,
         classifier=ml_result,
-        settings_path=settings_path,
+        settings_path=effective_settings_path,
     )
 
     sessionized_events, sessions_df, daily_df = build_features(categorized, settings=cfg)

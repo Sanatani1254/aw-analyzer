@@ -18,14 +18,16 @@ from sklearn.model_selection import train_test_split
 from sklearn.pipeline import Pipeline
 import yaml
 
-DEFAULT_CATEGORIES_PATH = Path(__file__).resolve().parents[2] / "config" / "categories.yaml"
-DEFAULT_SETTINGS_PATH = Path(__file__).resolve().parents[2] / "config" / "settings.yaml"
+from aw_analyzer.paths import ensure_user_files, get_bundled_config_dir
+
+DEFAULT_CATEGORIES_PATH = get_bundled_config_dir() / "categories.yaml"
+DEFAULT_SETTINGS_PATH = get_bundled_config_dir() / "settings.yaml"
 DEFAULT_ML_CONFIDENCE_THRESHOLD = 0.55
 
 
-def load_ml_confidence_threshold(path: Path | str = DEFAULT_SETTINGS_PATH) -> float:
-    """Read categorize.ml_confidence_threshold from config/settings.yaml."""
-    settings_path = Path(path)
+def load_ml_confidence_threshold(path: Path | str | None = None) -> float:
+    """Read categorize.ml_confidence_threshold from user settings or an explicit path."""
+    settings_path = Path(path) if path is not None else ensure_user_files()["settings"]
     if not settings_path.exists():
         return DEFAULT_ML_CONFIDENCE_THRESHOLD
     with open(settings_path, "r", encoding="utf-8") as fh:
@@ -44,9 +46,10 @@ def normalize_title(title: Any) -> str:
     return " ".join(str(title).lower().split())
 
 
-def load_category_rules(path: Path | str = DEFAULT_CATEGORIES_PATH) -> dict[str, Any]:
-    """Load local keyword rules from config/categories.yaml."""
-    with open(path, "r", encoding="utf-8") as fh:
+def load_category_rules(path: Path | str | None = None) -> dict[str, Any]:
+    """Load local keyword rules from the user app data folder or an explicit path."""
+    target = Path(path) if path is not None else ensure_user_files()["categories"]
+    with open(target, "r", encoding="utf-8") as fh:
         return yaml.safe_load(fh) or {}
 
 
@@ -235,10 +238,10 @@ def categorize_events(
     events_df: pd.DataFrame,
     *,
     rules_config: dict[str, Any] | None = None,
-    rules_path: Path | str = DEFAULT_CATEGORIES_PATH,
+    rules_path: Path | str | None = None,
     classifier: Pipeline | TitleClassifierResult | None = None,
     confidence_threshold: float | None = None,
-    settings_path: Path | str = DEFAULT_SETTINGS_PATH,
+    settings_path: Path | str | None = None,
 ) -> pd.DataFrame:
     """Assign category, focus_group, matched_rule, and match_source to each event.
 

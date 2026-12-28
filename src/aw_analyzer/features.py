@@ -15,8 +15,9 @@ import numpy as np
 import pandas as pd
 
 from aw_analyzer.collect import assign_workday, load_settings
+from aw_analyzer.paths import get_bundled_config_dir
 
-DEFAULT_SETTINGS_PATH = Path(__file__).resolve().parents[2] / "config" / "settings.yaml"
+DEFAULT_SETTINGS_PATH = get_bundled_config_dir() / "settings.yaml"
 
 SESSION_BASE_COLUMNS = [
     "session_id",
@@ -242,7 +243,7 @@ def compute_session_features(
     settings: dict[str, Any] | None = None,
 ) -> pd.DataFrame:
     """Aggregate per-session focus, switching, entropy, and category share features."""
-    cfg = settings or load_settings(DEFAULT_SETTINGS_PATH)
+    cfg = settings or load_settings()
     time_cfg = cfg.get("time", {})
     feat_cfg = cfg.get("features", {})
 
@@ -327,7 +328,7 @@ def compute_daily_features(
     settings: dict[str, Any] | None = None,
 ) -> pd.DataFrame:
     """Aggregate daily behavioral features using the 04:00 local workday boundary."""
-    cfg = settings or load_settings(DEFAULT_SETTINGS_PATH)
+    cfg = settings or load_settings()
     time_cfg = cfg.get("time", {})
 
     day_boundary_hour = int(time_cfg.get("day_boundary_hour", 4))
@@ -430,7 +431,7 @@ def build_features(
     categorized_events_df: pd.DataFrame,
     *,
     settings: dict[str, Any] | None = None,
-    settings_path: Path | str = DEFAULT_SETTINGS_PATH,
+    settings_path: Path | str | None = None,
 ) -> tuple[pd.DataFrame, pd.DataFrame, pd.DataFrame]:
     """Run sessionization, session features, and daily features end-to-end.
 
