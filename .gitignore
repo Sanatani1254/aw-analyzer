@@ -1,0 +1,23 @@
+# Virtual environments
+.venv/
+venv/
+env/
+
+# Python artifacts
+__pycache__/
+*.py[cod]
+*$py.class
+*.egg-info/
+.pytest_cache/
+
+# Local private data (never commit raw exports, window titles, or personal labels)
+data/
+*.parquet
+*.local.csv
+*.local.json
+
+# Environment & IDE
+.env
+.vscode/
+.idea/
+.DS_Store

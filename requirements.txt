@@ -1,0 +1,7 @@
+aw-client
+pandas
+scikit-learn
+streamlit
+plotly
+PyYAML
+pytest

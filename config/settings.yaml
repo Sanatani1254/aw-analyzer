@@ -1,0 +1,55 @@
+activitywatch:
+  host: "127.0.0.1"
+  port: 5600
+  testing: false
+  lookback_days: 14
+  min_event_duration_sec: 1.0
+
+time:
+  # Workday rolls over at 04:00 local time so late-night work stays on the same day.
+  day_boundary_hour: 4
+  # after_hours definition:
+  #   An active interval (or slice) counts as after_hours when its local clock hour
+  #   satisfies: hour >= after_hours_start OR hour < after_hours_end
+  #   i.e., 20:00 through 05:59 local time.
+  #   Note: 00:00-03:59 still rolls into the previous workday via day_boundary_hour.
+  #   Daily after_hours_ratio = after_hours_minutes / active_minutes.
+  after_hours_start: 20
+  after_hours_end: 6
+
+sessions:
+  # Split sessions on AFK / idle gaps of 5 minutes or more.
+  gap_seconds: 300
+
+categorize:
+  # Optional local CSV (columns: app, title, category) kept in gitignored data/.
+  # Duplicate normalized titles are removed before the train/test split so the
+  # same title never appears in both sets.
+  labels_csv: "data/labels.csv"
+  test_size: 0.25
+  random_state: 42
+
+features:
+  # focus_score formula (computed per session, clamped to [0.0, 100.0]):
+  #   streak_score     = min(longest_streak_min / target_streak_min, 1.0)
+  #   low_switch_score = max(0.0, 1.0 - switch_rate_per_min / max_switch_rate_per_min)
+  #   focus_score      = 100.0 * (
+  #                        deep_work_ratio_weight * deep_work_ratio
+  #                      + streak_score_weight    * streak_score
+  #                      + low_switch_score_weight * low_switch_score
+  #                      )
+  #   Daily avg_focus_score is the duration-weighted mean of session focus_score.
+  focus_score_weights:
+    deep_work_ratio: 0.50
+    streak_score: 0.25
+    low_switch_score: 0.25
+  target_streak_min: 25.0
+  max_switch_rate_per_min: 2.0
+
+models:
+  n_clusters: 3
+  random_state: 42
+  anomaly_contamination: 0.15
+  min_days_for_anomaly: 7
+  mad_z_threshold: 2.0
+  distraction_block_min: 10.0

@@ -1,0 +1,144 @@
+# Local keyword rules evaluated in order (first match wins).
+# Matching runs strictly on localhost; window titles are never sent externally.
+# focus_group must be one of: deep, shallow, distraction, neutral
+
+rules:
+  # High-signal browser/title overrides before generic app rules
+  - name: video_and_social_titles
+    category: "Media / Entertainment"
+    focus_group: "distraction"
+    title_keywords:
+      - "youtube"
+      - "netflix"
+      - "twitch"
+      - "reddit"
+      - "twitter"
+      - "x.com"
+      - "instagram"
+      - "hacker news"
+      - "tiktok"
+
+  - name: code_hosting_and_docs_titles
+    category: "Coding"
+    focus_group: "deep"
+    title_keywords:
+      - "github"
+      - "gitlab"
+      - "stackoverflow"
+      - "stack overflow"
+      - "localhost"
+      - "python documentation"
+      - "scikit-learn"
+      - "pandas documentation"
+      - "streamlit"
+      - "plotly"
+
+  # Desktop app rules (includes common KDE Plasma / Linux names)
+  - name: coding_apps
+    category: "Coding"
+    focus_group: "deep"
+    app_keywords:
+      - "code"
+      - "vscodium"
+      - "pycharm"
+      - "intellij"
+      - "neovim"
+      - "nvim"
+      - "vim"
+      - "emacs"
+      - "kate"
+      - "kdevelop"
+      - "konsole"
+      - "alacritty"
+      - "kitty"
+      - "wezterm"
+      - "gnome-terminal"
+      - "terminal"
+      - "jupyter"
+      - "postman"
+      - "dbeaver"
+
+  - name: docs_and_writing_apps
+    category: "Docs & Writing"
+    focus_group: "deep"
+    app_keywords:
+      - "obsidian"
+      - "logseq"
+      - "notion"
+      - "libreoffice"
+      - "okular"
+      - "zotero"
+      - "typst"
+      - "overleaf"
+      - "gdocs"
+      - "markdown"
+    title_keywords:
+      - "google docs"
+      - "overleaf"
+      - "readme"
+      - "specification"
+      - "slides"
+
+  - name: communication_apps
+    category: "Communication"
+    focus_group: "shallow"
+    app_keywords:
+      - "slack"
+      - "discord"
+      - "teams"
+      - "zoom"
+      - "thunderbird"
+      - "kmail"
+      - "telegram"
+      - "signal"
+      - "element"
+      - "whatsapp"
+    title_keywords:
+      - "gmail"
+      - "outlook"
+      - "calendar"
+      - "inbox"
+      - "google meet"
+
+  - name: media_apps
+    category: "Media / Entertainment"
+    focus_group: "distraction"
+    app_keywords:
+      - "spotify"
+      - "vlc"
+      - "mpv"
+      - "haruna"
+      - "elisa"
+      - "steam"
+
+  - name: browsers
+    category: "Research / Browsing"
+    focus_group: "shallow"
+    app_keywords:
+      - "firefox"
+      - "chrome"
+      - "chromium"
+      - "brave"
+      - "vivaldi"
+      - "librewolf"
+      - "falkon"
+      - "konqueror"
+
+  - name: system_utilities
+    category: "System / Utilities"
+    focus_group: "neutral"
+    app_keywords:
+      - "dolphin"
+      - "nautilus"
+      - "systemsettings"
+      - "ksysguard"
+      - "plasma-systemmonitor"
+      - "ark"
+      - "spectacle"
+      - "krunner"
+      - "plasmashell"
+      - "settings"
+
+default:
+  category: "Uncategorized"
+  focus_group: "neutral"
