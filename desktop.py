@@ -50,8 +50,16 @@ def redirect_stdio_to_log(
         return None
 
     target = Path(log_path) if log_path is not None else get_user_log_path()
-    target.parent.mkdir(parents=True, exist_ok=True)
-    log_file = open(target, "a", encoding="utf-8", buffering=1)
+    target.parent.mkdir(parents=True, exist_ok=True, mode=0o700)
+    if os.name == "posix":
+        fd = os.open(target, os.O_WRONLY | os.O_CREAT | os.O_APPEND, 0o600)
+        log_file = os.fdopen(fd, "a", encoding="utf-8", buffering=1)
+        try:
+            os.chmod(target, 0o600)
+        except OSError:
+            pass
+    else:
+        log_file = open(target, "a", encoding="utf-8", buffering=1)
     if force or sys.stdout is None:
         sys.stdout = log_file
     if force or sys.stderr is None:
@@ -187,8 +195,16 @@ def launch_desktop() -> int:
         env.setdefault("QT_API", "pyside6")
 
     # Send child server output to the user log file so console=False never fails.
-    log_path.parent.mkdir(parents=True, exist_ok=True)
-    log_fh = open(log_path, "a", encoding="utf-8")
+    log_path.parent.mkdir(parents=True, exist_ok=True, mode=0o700)
+    if os.name == "posix":
+        log_fd = os.open(log_path, os.O_WRONLY | os.O_CREAT | os.O_APPEND, 0o600)
+        log_fh = os.fdopen(log_fd, "a", encoding="utf-8")
+        try:
+            os.chmod(log_path, 0o600)
+        except OSError:
+            pass
+    else:
+        log_fh = open(log_path, "a", encoding="utf-8")
 
     creationflags = 0
     if sys.platform == "win32":

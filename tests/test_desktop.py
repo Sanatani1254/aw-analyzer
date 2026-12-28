@@ -65,6 +65,9 @@ def test_redirect_stdio_to_log_when_console_disabled(tmp_path):
     content = log_file.read_text(encoding="utf-8")
     assert "desktop startup ok" in content
     assert "sample warning" in content
+    if sys.platform != "win32":
+        import stat
+        assert stat.S_IMODE(log_file.stat().st_mode) == 0o600
 
 
 def test_wait_for_server_health_and_early_exit():

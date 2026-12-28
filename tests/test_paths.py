@@ -37,6 +37,9 @@ def test_ensure_user_files_seeds_once_and_preserves_edits(monkeypatch, tmp_path)
     files = ensure_user_files()
     assert files["settings"].is_file()
     assert files["categories"].is_file()
+    if sys.platform != "win32":
+        import stat
+        assert stat.S_IMODE(user_dir.stat().st_mode) == 0o700
 
     # Simulate a user edit and verify a subsequent call does NOT overwrite it.
     files["settings"].write_text("# custom user edit\n", encoding="utf-8")

@@ -46,7 +46,6 @@ hiddenimports = [
     "streamlit.web.cli",
     "streamlit.runtime.scriptrunner.magic_funcs",
     "sklearn.utils._cython_blas",
-    "sklearn.neighbors._typedefs",
     "sklearn.neighbors._quad_tree",
     "sklearn.tree._utils",
 ]
@@ -75,7 +74,7 @@ elif sys.platform == "win32":
         if dll_path.is_file():
             binaries.append((str(dll_path), "."))
             if dll_name == "vcomp140.dll":
-                binaries.append((str(dll_path), r"sklearn\.libs"))
+                binaries.append((str(dll_path), "sklearn/.libs"))
 
 a = Analysis(
     ["desktop.py"],

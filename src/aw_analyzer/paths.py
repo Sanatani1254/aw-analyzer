@@ -94,7 +94,12 @@ def ensure_user_files(*, legacy_labels_path: Path | None = None) -> dict[str, Pa
     `data/labels.csv` without opening or printing it when `labels.csv` is absent.
     """
     data_dir = get_user_data_dir()
-    data_dir.mkdir(parents=True, exist_ok=True)
+    data_dir.mkdir(parents=True, exist_ok=True, mode=0o700)
+    if os.name == "posix":
+        try:
+            os.chmod(data_dir, 0o700)
+        except OSError:
+            pass
 
     bundled_cfg = get_bundled_config_dir()
     settings_dest = data_dir / "settings.yaml"

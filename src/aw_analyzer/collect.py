@@ -273,8 +273,15 @@ def fetch_live_events(
     aw_cfg = cfg.get("activitywatch", {})
     time_cfg = cfg.get("time", {})
 
-    host = str(aw_cfg.get("host", "127.0.0.1"))
+    host = str(aw_cfg.get("host", "127.0.0.1")).strip()
     port = int(aw_cfg.get("port", 5600))
+    if host.lower() not in {"127.0.0.1", "localhost", "::1"}:
+        raise ValueError(
+            f"Refusing non-local ActivityWatch host '{host}'. "
+            "Only localhost (127.0.0.1, localhost, ::1) is allowed to protect window titles."
+        )
+    if not (1 <= port <= 65535):
+        raise ValueError(f"Invalid ActivityWatch port: {port}")
     testing = bool(aw_cfg.get("testing", False))
     lookback_days = int(aw_cfg.get("lookback_days", 14))
     min_dur = float(aw_cfg.get("min_event_duration_sec", 1.0))

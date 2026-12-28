@@ -226,11 +226,18 @@ def train_title_classifier(
     )
 
 
+MAX_LABELS_CSV_BYTES = 10 * 1024 * 1024
+
+
 def load_labels_csv(path: Path | str) -> pd.DataFrame:
     """Load an optional local labelled-examples CSV (columns: title, category)."""
     csv_path = Path(path)
     if not csv_path.exists():
         return pd.DataFrame(columns=["title", "category"])
+    if csv_path.is_symlink():
+        raise ValueError("Refusing to read labels.csv from a symlink.")
+    if csv_path.stat().st_size > MAX_LABELS_CSV_BYTES:
+        raise ValueError(f"labels.csv exceeds maximum allowed size ({MAX_LABELS_CSV_BYTES} bytes).")
     return pd.read_csv(csv_path)
 
 

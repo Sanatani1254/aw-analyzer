@@ -175,6 +175,18 @@ def test_graceful_fallback_with_insufficient_labels():
     assert empty_res.pipeline is None
 
 
+def test_load_labels_csv_rejects_symlink(tmp_path):
+    import pytest
+    from aw_analyzer.categorize import load_labels_csv
+
+    outside = tmp_path / "outside.csv"
+    outside.write_text("title,category\nsynthetic,Coding\n", encoding="utf-8")
+    link = tmp_path / "labels.csv"
+    link.symlink_to(outside)
+    with pytest.raises(ValueError, match="symlink"):
+        load_labels_csv(link)
+
+
 def test_categorize_full_synthetic_dataset():
     events = generate_synthetic_data(days=14, seed=42)
     rules = load_category_rules()

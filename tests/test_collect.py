@@ -127,6 +127,14 @@ def test_discover_buckets_raises_when_missing_afk():
         discover_buckets(buckets)
 
 
+def test_fetch_live_events_blocks_non_local_host():
+    from aw_analyzer.collect import fetch_live_events
+
+    bad_settings = {"activitywatch": {"host": "evil.example", "port": 5600}}
+    with pytest.raises(ValueError, match="non-local ActivityWatch host"):
+        fetch_live_events(settings=bad_settings)
+
+
 def test_synthetic_generator_is_reproducible_and_realistic():
     raw_win, raw_afk = generate_synthetic_raw_events(days=14, seed=42, tz=UTC)
     ev1 = generate_synthetic_data(days=14, seed=42, tz=UTC)
