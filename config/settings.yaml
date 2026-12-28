@@ -56,3 +56,4 @@ models:
   min_days_for_anomaly: 7
   mad_z_threshold: 2.0
   distraction_block_min: 10.0
+  min_trigger_app_uses: 5
