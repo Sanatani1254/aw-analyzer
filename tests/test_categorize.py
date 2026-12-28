@@ -13,6 +13,7 @@ from aw_analyzer.categorize import (
     categorize_events,
     deduplicate_labelled_titles,
     load_category_rules,
+    load_ml_confidence_threshold,
     train_title_classifier,
 )
 from aw_analyzer.collect import generate_synthetic_data
@@ -124,7 +125,7 @@ def test_ml_fallback_runs_only_for_unmatched_events():
         ]
     )
 
-    out = categorize_events(events, classifier=clf)
+    out = categorize_events(events, classifier=clf, confidence_threshold=0.4)
     assert out["match_source"].tolist() == ["rule", "ml", "ml", "default"]
     assert out["category"].iloc[0] == "Coding"
     assert out["category"].iloc[1] == "Docs & Writing"
@@ -132,6 +133,36 @@ def test_ml_fallback_runs_only_for_unmatched_events():
     assert out["category"].iloc[2] == "Media / Entertainment"
     assert out["focus_group"].iloc[2] == "distraction"
     assert out["category"].iloc[3] == "Uncategorized"
+
+
+def test_ml_below_confidence_threshold_returns_uncategorized():
+    labels = _synthetic_labels_df()
+    clf = train_title_classifier(labels, test_size=0.25, random_state=42)
+    assert clf.pipeline is not None
+
+    # Verify default threshold loads from settings.yaml.
+    configured_threshold = load_ml_confidence_threshold()
+    assert 0.0 < configured_threshold < 1.0
+
+    # Completely unseen words yield near-uniform ~0.33 probabilities across 3 classes,
+    # which is well below the 0.55 threshold in settings.yaml.
+    events = pd.DataFrame(
+        [
+            {"app": "customapp", "title": "zzqvxb unknown random gibberish"},
+            {"app": "customapp", "title": "hackathon pitch deck outline"},
+        ]
+    )
+
+    out = categorize_events(events, classifier=clf)
+    assert out["category"].iloc[0] == "Uncategorized"
+    assert out["focus_group"].iloc[0] == "neutral"
+    assert out["match_source"].iloc[0] == "default"
+    assert out["matched_rule"].iloc[0] == "default_low_confidence"
+
+    # High threshold should abstain even when a prediction exists.
+    strict_out = categorize_events(events, classifier=clf, confidence_threshold=0.99)
+    assert (strict_out["category"] == "Uncategorized").all()
+    assert (strict_out["matched_rule"] == "default_low_confidence").all()
 
 
 def test_graceful_fallback_with_insufficient_labels():

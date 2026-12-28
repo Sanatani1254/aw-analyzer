@@ -19,6 +19,22 @@ from sklearn.pipeline import Pipeline
 import yaml
 
 DEFAULT_CATEGORIES_PATH = Path(__file__).resolve().parents[2] / "config" / "categories.yaml"
+DEFAULT_SETTINGS_PATH = Path(__file__).resolve().parents[2] / "config" / "settings.yaml"
+DEFAULT_ML_CONFIDENCE_THRESHOLD = 0.55
+
+
+def load_ml_confidence_threshold(path: Path | str = DEFAULT_SETTINGS_PATH) -> float:
+    """Read categorize.ml_confidence_threshold from config/settings.yaml."""
+    settings_path = Path(path)
+    if not settings_path.exists():
+        return DEFAULT_ML_CONFIDENCE_THRESHOLD
+    with open(settings_path, "r", encoding="utf-8") as fh:
+        cfg = yaml.safe_load(fh) or {}
+    return float(
+        cfg.get("categorize", {}).get(
+            "ml_confidence_threshold", DEFAULT_ML_CONFIDENCE_THRESHOLD
+        )
+    )
 
 
 def normalize_title(title: Any) -> str:
@@ -221,12 +237,15 @@ def categorize_events(
     rules_config: dict[str, Any] | None = None,
     rules_path: Path | str = DEFAULT_CATEGORIES_PATH,
     classifier: Pipeline | TitleClassifierResult | None = None,
+    confidence_threshold: float | None = None,
+    settings_path: Path | str = DEFAULT_SETTINGS_PATH,
 ) -> pd.DataFrame:
     """Assign category, focus_group, matched_rule, and match_source to each event.
 
     Order:
     1. Deterministic local keyword rules (first match wins).
-    2. Optional TF-IDF + Logistic Regression fallback for unmatched non-empty titles.
+    2. Optional TF-IDF + Logistic Regression fallback for unmatched non-empty titles,
+       only when the highest predicted class probability >= confidence_threshold.
     3. Default category (`Uncategorized`, `neutral`).
     """
     cfg = rules_config if rules_config is not None else load_category_rules(rules_path)
@@ -235,6 +254,11 @@ def categorize_events(
     default_category = str(default_cfg.get("category", "Uncategorized"))
     default_focus = str(default_cfg.get("focus_group", "neutral"))
     focus_map = _build_focus_group_map(cfg)
+    threshold = (
+        float(confidence_threshold)
+        if confidence_threshold is not None
+        else load_ml_confidence_threshold(settings_path)
+    )
 
     ml_pipe = classifier.pipeline if isinstance(classifier, TitleClassifierResult) else classifier
 
@@ -275,13 +299,28 @@ def categorize_events(
                 unmatched_titles.append(norm)
 
     if ml_pipe is not None and unmatched_indices:
-        predicted = ml_pipe.predict(unmatched_titles)
-        for idx, pred_cat in zip(unmatched_indices, predicted):
-            cat_str = str(pred_cat)
-            categories[idx] = cat_str
-            focus_groups[idx] = focus_map.get(cat_str, default_focus)
-            matched_rules[idx] = "tfidf_logreg"
-            match_sources[idx] = "ml"
+        if hasattr(ml_pipe, "predict_proba"):
+            proba_matrix = ml_pipe.predict_proba(unmatched_titles)
+            classes = ml_pipe.classes_
+            for idx, probs in zip(unmatched_indices, proba_matrix):
+                best_pos = int(probs.argmax())
+                best_prob = float(probs[best_pos])
+                if best_prob >= threshold:
+                    cat_str = str(classes[best_pos])
+                    categories[idx] = cat_str
+                    focus_groups[idx] = focus_map.get(cat_str, default_focus)
+                    matched_rules[idx] = "tfidf_logreg"
+                    match_sources[idx] = "ml"
+                else:
+                    matched_rules[idx] = "default_low_confidence"
+        else:
+            predicted = ml_pipe.predict(unmatched_titles)
+            for idx, pred_cat in zip(unmatched_indices, predicted):
+                cat_str = str(pred_cat)
+                categories[idx] = cat_str
+                focus_groups[idx] = focus_map.get(cat_str, default_focus)
+                matched_rules[idx] = "tfidf_logreg"
+                match_sources[idx] = "ml"
 
     out["category"] = categories
     out["focus_group"] = focus_groups
