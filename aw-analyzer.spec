@@ -5,8 +5,8 @@ import os
 from pathlib import Path
 import sys
 from PyInstaller.utils.hooks import (
-    collect_binaries,
     collect_data_files,
+    collect_dynamic_libs,
     collect_submodules,
     copy_metadata,
 )
@@ -67,7 +67,7 @@ elif sys.platform == "win32":
     ]
     # Bundle scikit-learn binaries and MSVC OpenMP/C++ runtime DLLs so the
     # Windows app runs even when Visual C++ Redistributable is not installed.
-    binaries += collect_binaries("sklearn")
+    binaries += collect_dynamic_libs("sklearn")
     system32 = Path(os.environ.get("SystemRoot", r"C:\Windows")) / "System32"
     for dll_name in ("vcomp140.dll", "vcruntime140.dll", "vcruntime140_1.dll", "msvcp140.dll"):
         dll_path = system32 / dll_name
