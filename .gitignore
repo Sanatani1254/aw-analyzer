@@ -16,6 +16,10 @@ data/
 *.local.csv
 *.local.json
 
+# PyInstaller build outputs (keep *.spec tracked)
+build/
+dist/
+
 # Environment & IDE
 .env
 .vscode/
