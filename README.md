@@ -9,7 +9,11 @@ Project 1/
 ├── AGENTS.md                     # Project rules & privacy constraints
 ├── README.md                     # Setup, usage, formulas, privacy & limitations
 ├── .gitignore                    # Ignores .venv/, data/, local exports, caches
-├── requirements.txt              # Minimal dependencies
+├── .github/workflows/build.yml   # Linux & Windows CI test + PyInstaller build
+├── desktop.py                    # M7: Native desktop launcher (pywebview + Qt on Linux)
+├── aw-analyzer.spec              # M7: PyInstaller onedir packaging spec
+├── requirements.txt              # Core dependencies
+├── requirements-desktop.txt      # Desktop GUI deps (pywebview, PySide6, qtpy)
 ├── config/
 │   ├── settings.yaml             # Host/port, 04:00 boundary, 5-min gap, formulas, k=3
 │   └── categories.yaml           # Local keyword rules (incl. KDE Plasma apps)
@@ -89,6 +93,35 @@ Because `settings.yaml` and `categories.yaml` are copied into your app data fold
 
 On the next run, the updated bundled defaults will be copied back automatically (your `labels.csv` is untouched).
 
+## Desktop App & Packaging (M7)
+
+Install the desktop dependencies (`pywebview`, `PySide6`, `qtpy`):
+
+```bash
+pip install -r requirements-desktop.txt
+```
+
+Run as a native desktop window (uses the Qt backend via `PySide6` + `qtpy` on Linux; native WebView2 on Windows):
+
+```bash
+python desktop.py
+```
+
+- Starts Streamlit on `127.0.0.1` on an OS-assigned free port and stops it cleanly when the window closes.
+- Defaults to **`Demo (synthetic)`**; live ActivityWatch is queried only if you select it.
+- Writes launcher/server logs (never window titles) to `aw-analyzer.log` inside your user app data folder (`~/.local/share/aw-analyzer/` on Linux, `%LOCALAPPDATA%\aw-analyzer\` on Windows).
+
+Build a standalone `onedir` bundle with PyInstaller (use a separate Python 3.12 venv if any package fails on Python 3.15):
+
+```bash
+pip install pyinstaller
+pyinstaller --noconfirm aw-analyzer.spec
+```
+
+The output lands in `dist/aw-analyzer/` (gitignored). When frozen, Streamlit runs with `--global.developmentMode=false` and missing `stdout`/`stderr` (`console=False`) are redirected to `aw-analyzer.log`.
+
+GitHub Actions (`.github/workflows/build.yml`) runs `pytest` (synthetic data only) and builds the `onedir` bundle on both `ubuntu-latest` and `windows-latest` using Python 3.12.
+
 ## Privacy Notes
 
 - **Never leaves localhost**: Window titles are never sent to any external API, LLM, or cloud service.
@@ -132,3 +165,4 @@ Configured in `config/settings.yaml`:
 - [x] **M4**: `models` (`KMeans` `k=3`, `IsolationForest` + MAD reasons, distraction triggers `>= 5` uses)
 - [x] **M5**: `pipeline` + Streamlit/Plotly `dashboard` (defaults to synthetic demo, no raw titles shown)
 - [x] **M6**: Final documentation & full test verification
+- [x] **M7**: Desktop app (`desktop.py` + `pywebview` Qt), user app data paths, Windows `.exe` rules, PyInstaller `onedir` spec, GitHub Actions Linux/Windows workflow
